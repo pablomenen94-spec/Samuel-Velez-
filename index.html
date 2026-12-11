@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda Juanita — Control de Vencimiento de Productos</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'%3E%3Cpath d='M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Tienda Juanita</h1>
+          <p class="subtitle">Control de vencimiento de productos y alertas automáticas</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="storageBadge" class="storage-badge" title="Estado de almacenamiento">Conectando...</span>
+
+        <button id="bellBtn" type="button" class="btn btn-icon-label" aria-label="Ver centro de alertas">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span>Alertas</span>
+          <span id="bellCount" class="badge-count hidden">0</span>
+        </button>
+
+        <button id="settingsBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Configurar Alertas</span>
+        </button>
+
+        <button id="addProductBtn" type="button" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Nuevo Producto</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active Alerts Banner -->
+    <section id="alertPanel" class="alert-panel hidden" aria-live="polite">
+      <div class="alert-panel-header">
+        <div class="alert-panel-title">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <div>
+            <strong id="alertSummaryHeading">Alertas de vencimiento activas</strong>
+            <p id="alertSummarySub" class="alert-sub"></p>
+          </div>
+        </div>
+        <div class="alert-panel-actions">
+          <button id="testAlertInlineBtn" type="button" class="btn btn-sm btn-secondary">Probar notificación</button>
+          <button id="toggleAlertListBtn" type="button" class="btn btn-sm btn-secondary">Ocultar detalle</button>
+        </div>
+      </div>
+      <div id="alertItemsList" class="alert-items-list"></div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="stats-grid" aria-label="Resumen de inventario">
+      <button type="button" class="stat-card stat-total" data-filter="all">
+        <span class="stat-label">Total Productos</span>
+        <strong id="statTotal" class="stat-value">0</strong>
+        <span class="stat-hint">Ver todo el inventario</span>
+      </button>
+      <button type="button" class="stat-card stat-expired" data-filter="expired">
+        <span class="stat-label">Vencidos</span>
+        <strong id="statExpired" class="stat-value">0</strong>
+        <span class="stat-hint">Retirar de inmediato</span>
+      </button>
+      <button type="button" class="stat-card stat-critical" data-filter="critical">
+        <span class="stat-label">Críticos</span>
+        <strong id="statCritical" class="stat-value">0</strong>
+        <span id="statCriticalHint" class="stat-hint">Vencen en ≤ 7 días</span>
+      </button>
+      <button type="button" class="stat-card stat-warning" data-filter="warning">
+        <span class="stat-label">Próximos a vencer</span>
+        <strong id="statWarning" class="stat-value">0</strong>
+        <span id="statWarningHint" class="stat-hint">Dentro de 30 días</span>
+      </button>
+      <button type="button" class="stat-card stat-ok" data-filter="ok">
+        <span class="stat-label">Vigentes</span>
+        <strong id="statOk" class="stat-value">0</strong>
+        <span class="stat-hint">En buen plazo (ej. 1–2 años)</span>
+      </button>
+    </section>
+
+    <!-- Filters and Data Tools -->
+    <section class="toolbar card">
+      <div class="toolbar-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Buscar producto (ej. papas fritas), lote o nota..." />
+        </div>
+
+        <select id="categoryFilter" aria-label="Filtrar por categoría">
+          <option value="all">Todas las categorías</option>
+        </select>
+
+        <select id="sortSelect" aria-label="Ordenar productos">
+          <option value="expiration_asc">Ordenar: Próximos a vencer primero</option>
+          <option value="expiration_desc">Ordenar: Mayor duración primero</option>
+          <option value="name_asc">Ordenar: Nombre (A-Z)</option>
+          <option value="quantity_asc">Ordenar: Menor cantidad</option>
+          <option value="created_desc">Ordenar: Agregados recientemente</option>
+        </select>
+      </div>
+
+      <div class="toolbar-row toolbar-secondary">
+        <div id="statusPills" class="status-pills" role="tablist" aria-label="Filtro por estado">
+          <button type="button" class="pill active" data-status="all">Todos</button>
+          <button type="button" class="pill" data-status="alerts">Solo Alertas</button>
+          <button type="button" class="pill" data-status="expired">Vencidos</button>
+          <button type="button" class="pill" data-status="critical">Críticos</button>
+          <button type="button" class="pill" data-status="warning">Próximos</button>
+          <button type="button" class="pill" data-status="ok">Vigentes</button>
+        </div>
+
+        <div class="data-actions">
+          <button id="exportCsvBtn" type="button" class="btn btn-sm btn-secondary">Exportar CSV</button>
+          <button id="exportJsonBtn" type="button" class="btn btn-sm btn-secondary">Respaldo JSON</button>
+          <label class="btn btn-sm btn-secondary file-btn">
+            Importar JSON
+            <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="seedDemoBtn" type="button" class="btn btn-sm btn-secondary">Cargar ejemplos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Products Table -->
+    <main class="card table-card">
+      <div class="table-header-info">
+        <span id="resultsCount">0 productos</span>
+        <span id="todayLabel" class="today-label"></span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Producto / Lote</th>
+              <th>Categoría</th>
+              <th>Cantidad</th>
+              <th>Fecha de vencimiento</th>
+              <th>Tiempo restante</th>
+              <th>Estado y Alerta</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="productsTbody"></tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="empty-state hidden">
+        <p id="emptyMessage">No hay productos que coincidan con tu búsqueda.</p>
+        <button id="emptyAddBtn" type="button" class="btn btn-primary">+ Agregar primer producto</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Product Add/Edit Modal -->
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Nuevo Producto</h2>
+        <button type="button" class="modal-close" data-close-modal="productModal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="productForm" novalidate>
+        <input type="hidden" id="productId" />
+
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="productName">Nombre del producto *</label>
+            <input id="productName" type="text" required maxlength="120" placeholder="Ej. Papas fritas clásicas 150g, Galletas, Leche..." />
+          </div>
+
+          <div class="form-group">
+            <label for="productCategory">Categoría</label>
+            <select id="productCategory"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="productBatch">Lote / Código (opcional)</label>
+            <input id="productBatch" type="text" maxlength="60" placeholder="Ej. LOT-2026-01" />
+          </div>
+
+          <div class="form-group">
+            <label for="productQuantity">Cantidad *</label>
+            <input id="productQuantity" type="number" min="0" step="1" value="1" required />
+          </div>
+
+          <div class="form-group">
+            <label for="productUnit">Unidad</label>
+            <input id="productUnit" type="text" maxlength="30" list="unitSuggestions" value="unidades" placeholder="bolsas, cajas, latas..." />
+            <datalist id="unitSuggestions">
+              <option value="unidades"></option>
+              <option value="bolsas"></option>
+              <option value="cajas"></option>
+              <option value="latas"></option>
+              <option value="botellas"></option>
+              <option value="paquetes"></option>
+              <option value="kg"></option>
+              <option value="litros"></option>
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="productEntryDate">Fecha de ingreso / elaboración</label>
+            <input id="productEntryDate" type="date" />
+          </div>
+
+          <div class="form-group">
+            <label for="productAlertDays">Alerta personalizada (días antes)</label>
+            <input id="productAlertDays" type="number" min="0" max="730" placeholder="Por defecto (global)" />
+          </div>
+
+          <div class="form-group span-2 expiration-box">
+            <div class="expiration-header">
+              <label for="productExpirationDate">Fecha de vencimiento *</label>
+              <label class="inline-check">
+                <input id="calcFromEntry" type="checkbox" />
+                <span>Calcular desde fecha de ingreso</span>
+              </label>
+            </div>
+
+            <input id="productExpirationDate" type="date" required />
+
+            <div class="quick-durations" aria-label="Atajos de duración de vencimiento">
+              <span class="quick-label">Atajos rápidos:</span>
+              <button type="button" class="chip-btn" data-add-days="7">+7 días</button>
+              <button type="button" class="chip-btn" data-add-months="1">+1 mes</button>
+              <button type="button" class="chip-btn" data-add-months="6">+6 meses</button>
+              <button type="button" class="chip-btn chip-highlight" data-add-years="1">+1 año</button>
+              <button type="button" class="chip-btn" data-add-months="18">+18 meses</button>
+              <button type="button" class="chip-btn chip-highlight" data-add-years="2">+2 años</button>
+            </div>
+
+            <div class="custom-duration-row">
+              <span>O sumar plazo exacto:</span>
+              <input id="customYears" type="number" min="0" max="20" value="0" aria-label="Años" /> <small>años</small>
+              <input id="customMonths" type="number" min="0" max="120" value="0" aria-label="Meses" /> <small>meses</small>
+              <input id="customDays" type="number" min="0" max="3650" value="0" aria-label="Días" /> <small>días</small>
+              <button id="applyCustomDurationBtn" type="button" class="btn btn-sm btn-secondary">Aplicar</button>
+            </div>
+
+            <div id="expirationPreview" class="expiration-preview"></div>
+          </div>
+
+          <div class="form-group span-2">
+            <label for="productNotes">Notas adicionales</label>
+            <textarea id="productNotes" rows="2" maxlength="400" placeholder="Ej. Estante B, producto promocional, revisar empaque..."></textarea>
+          </div>
+        </div>
+
+        <div id="formErrorBox" class="form-error hidden" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="productModal">Cancelar</button>
+          <button id="saveProductBtn" type="submit" class="btn btn-primary">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Configuración de Alertas</h2>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="settingsForm">
+        <div class="form-grid single-col">
+          <div class="form-group">
+            <label for="settingDefaultAlertDays">Avisar cuando falten (días)</label>
+            <input id="settingDefaultAlertDays" type="number" min="1" max="730" required />
+            <small class="help-text">Los productos sin alerta personalizada usarán este rango (ej. 30 días).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="settingCriticalDays">Marcar como Crítico cuando falten (días)</label>
+            <input id="settingCriticalDays" type="number" min="0" max="365" required />
+            <small class="help-text">Se resalta con urgencia alta (ej. 7 días antes o menos).</small>
+          </div>
+
+          <label class="switch-row">
+            <input id="settingSoundEnabled" type="checkbox" />
+            <span>Reproducir sonido suave cuando haya productos por vencer</span>
+          </label>
+
+          <label class="switch-row">
+            <input id="settingBrowserNotifications" type="checkbox" />
+            <span>Enviar notificaciones del navegador / escritorio</span>
+          </label>
+
+          <div class="notif-status-box">
+            <span id="notifPermissionText">Estado de permiso del navegador: verificando...</span>
+            <div class="notif-btns">
+              <button id="requestNotifBtn" type="button" class="btn btn-sm btn-secondary">Activar permiso</button>
+              <button id="testNotifBtn" type="button" class="btn btn-sm btn-primary">Probar alerta ahora</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="settingsModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Configuración</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
